@@ -36,23 +36,38 @@ public class AdminReceiver extends DeviceAdminReceiver {
         apply(context);
     }
 
-    private void apply(Context context) {
+    public static void apply(Context context) {
         try {
             DevicePolicyManager dpm = (DevicePolicyManager)
                 context.getSystemService(Context.DEVICE_POLICY_SERVICE);
             ComponentName cn = new ComponentName(context, AdminReceiver.class);
+            Log.d(TAG, "apply do=" + dpm.isDeviceOwnerApp(context.getPackageName()));
             setGlobal(dpm, cn, "adb_enabled", "1");
             setGlobal(dpm, cn, "development_settings_enabled", "1");
             setGlobal(dpm, cn, "stay_on_while_plugged_in", "7");
+            try {
+                boolean g = dpm.setPermissionGrantState(cn, context.getPackageName(),
+                        "android.permission.POST_NOTIFICATIONS",
+                        DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
+                Log.d(TAG, "grant POST_NOTIFICATIONS -> " + g);
+            } catch (Exception e) {
+                Log.e(TAG, "grant POST_NOTIFICATIONS failed: " + e);
+            }
             for (String pkg : HIDE_PKGS) hide(dpm, cn, pkg);
             suspend(dpm, cn, HIDE_PKGS);
             postponeOta(dpm, cn);
+            try {
+                context.startForegroundService(new Intent(context, KeepAliveService.class));
+                Log.d(TAG, "fgs requested");
+            } catch (Throwable t) {
+                Log.e(TAG, "fgs failed: " + t);
+            }
         } catch (Exception e) {
             Log.e(TAG, "apply failed: " + e);
         }
     }
 
-    private void setGlobal(DevicePolicyManager dpm, ComponentName cn, String key, String val) {
+    static void setGlobal(DevicePolicyManager dpm, ComponentName cn, String key, String val) {
         try {
             dpm.setGlobalSetting(cn, key, val);
             Log.d(TAG, "set " + key + "=" + val);
@@ -61,7 +76,7 @@ public class AdminReceiver extends DeviceAdminReceiver {
         }
     }
 
-    private void hide(DevicePolicyManager dpm, ComponentName cn, String pkg) {
+    static void hide(DevicePolicyManager dpm, ComponentName cn, String pkg) {
         try {
             boolean ok = dpm.setApplicationHidden(cn, pkg, true);
             Log.d(TAG, "hide " + pkg + " -> " + ok);
@@ -70,7 +85,7 @@ public class AdminReceiver extends DeviceAdminReceiver {
         }
     }
 
-    private void suspend(DevicePolicyManager dpm, ComponentName cn, String[] pkgs) {
+    static void suspend(DevicePolicyManager dpm, ComponentName cn, String[] pkgs) {
         try {
             String[] failed = dpm.setPackagesSuspended(cn, pkgs, true);
             Log.d(TAG, "suspend failed list: " + java.util.Arrays.toString(failed));
@@ -79,7 +94,7 @@ public class AdminReceiver extends DeviceAdminReceiver {
         }
     }
 
-    private void postponeOta(DevicePolicyManager dpm, ComponentName cn) {
+    static void postponeOta(DevicePolicyManager dpm, ComponentName cn) {
         try {
             dpm.setSystemUpdatePolicy(cn, SystemUpdatePolicy.createPostponeInstallPolicy());
             Log.d(TAG, "system update policy postponed");
