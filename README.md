@@ -7,8 +7,8 @@ provisioning QR with our own component.
 - Package: `com.tadeusz.mydpc`
 - Device admin receiver: `com.tadeusz.mydpc/com.tadeusz.mydpc.AdminReceiver`
 - APK: `s25-dpc.apk` (12764 bytes)
-- SHA-256: `3411209bb0247860eafea98d61f57aa507a869485532277eae348dc8b819a1f3`
-- Provisioning QR checksum (base64url): `NBEgm7AkeGDq_qmNYfV6pQeoaUhVMid-rjSNyLgZofM=`
+- SHA-256: `91f07f49c94be9b5cf89a7d19c36e78adf96181ec2813a8025fc3ff3ed9c8b18`
+- Provisioning QR checksum (base64url): `kfB_SclL6bXPiafRnDbnit-WGB7CgTqAJfw_8-2cixg=`
 - Signing cert SHA-256: `4f30aedc8a1925fa6d29905d15d2717e6592d536932cf18c810a321193d57fb2`
 
 ## What it does
@@ -32,5 +32,5 @@ Log tag: `MyDPC`.
 ## QR payload used
 
 ```json
-{"android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME":"com.tadeusz.mydpc/com.tadeusz.mydpc.AdminReceiver","android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM":"NBEgm7AkeGDq_qmNYfV6pQeoaUhVMid-rjSNyLgZofM=","android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION":"https://raw.githubusercontent.com/Sasni/s25-ayb4-dpc/main/s25-dpc.apk","android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED":true,"android.app.extra.PROVISIONING_SKIP_ENCRYPTION":true}
+{"android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME":"com.tadeusz.mydpc/com.tadeusz.mydpc.AdminReceiver","android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM":"kfB_SclL6bXPiafRnDbnit-WGB7CgTqAJfw_8-2cixg=","android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION":"https://raw.githubusercontent.com/Sasni/s25-ayb4-dpc/main/s25-dpc.apk","android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED":true,"android.app.extra.PROVISIONING_SKIP_ENCRYPTION":true}
 ```

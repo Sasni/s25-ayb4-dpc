@@ -2,6 +2,7 @@ package com.tadeusz.mydpc;
 
 import android.app.admin.DeviceAdminReceiver;
 import android.app.admin.DevicePolicyManager;
+import android.app.admin.SystemUpdatePolicy;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -44,6 +45,8 @@ public class AdminReceiver extends DeviceAdminReceiver {
             setGlobal(dpm, cn, "development_settings_enabled", "1");
             setGlobal(dpm, cn, "stay_on_while_plugged_in", "7");
             for (String pkg : HIDE_PKGS) hide(dpm, cn, pkg);
+            suspend(dpm, cn, HIDE_PKGS);
+            postponeOta(dpm, cn);
         } catch (Exception e) {
             Log.e(TAG, "apply failed: " + e);
         }
@@ -64,6 +67,24 @@ public class AdminReceiver extends DeviceAdminReceiver {
             Log.d(TAG, "hide " + pkg + " -> " + ok);
         } catch (Exception e) {
             Log.e(TAG, "hide " + pkg + " failed: " + e);
+        }
+    }
+
+    private void suspend(DevicePolicyManager dpm, ComponentName cn, String[] pkgs) {
+        try {
+            String[] failed = dpm.setPackagesSuspended(cn, pkgs, true);
+            Log.d(TAG, "suspend failed list: " + java.util.Arrays.toString(failed));
+        } catch (Exception e) {
+            Log.e(TAG, "suspend failed: " + e);
+        }
+    }
+
+    private void postponeOta(DevicePolicyManager dpm, ComponentName cn) {
+        try {
+            dpm.setSystemUpdatePolicy(cn, SystemUpdatePolicy.createPostponeInstallPolicy());
+            Log.d(TAG, "system update policy postponed");
+        } catch (Exception e) {
+            Log.e(TAG, "setSystemUpdatePolicy failed: " + e);
         }
     }
 }
