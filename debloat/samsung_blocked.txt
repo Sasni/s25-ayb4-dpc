@@ -1,0 +1,16 @@
+com.samsung.android.themecenter  # Failure [DELETE_FAILED_INTERNAL_ERROR]
+com.samsung.android.app.sharelive  # Failure [DELETE_FAILED_INTERNAL_ERROR]
+com.samsung.android.app.smartcapture  # Failure [DELETE_FAILED_INTERNAL_ERROR]
+com.samsung.android.callbgprovider  # Failure [DELETE_FAILED_INTERNAL_ERROR]
+com.samsung.android.mdx  # Failure [DELETE_FAILED_INTERNAL_ERROR]
+com.samsung.android.knox.er  # Failed to uninstall a package: com.samsung.android.knox.er
+com.samsung.android.knox.kfbp  # Failed to uninstall a package: com.samsung.android.knox.kfbp
+com.samsung.android.knox.knnr  # Failed to uninstall a package: com.samsung.android.knox.knnr
+com.samsung.android.knox.app.networkfilter  # Failed to uninstall a package: com.samsung.android.knox.app.networkfilter
+com.samsung.android.knox.containercore  # Failure [DELETE_FAILED_INTERNAL_ERROR]
+com.samsung.android.knox.sandbox  # Failed to uninstall a package: com.samsung.android.knox.sandbox
+com.knox.vpn.proxyhandler  # Failed to uninstall a package: com.knox.vpn.proxyhandler
+com.samsung.android.kgclient  # Failed to uninstall a package: com.samsung.android.kgclient
+com.samsung.android.fmm  # Failed to uninstall a package: com.samsung.android.fmm
+com.samsung.klmsagent  # Failed to uninstall a package
+com.samsung.android.app.routines  # Failure [DELETE_FAILED_INTERNAL_ERROR]

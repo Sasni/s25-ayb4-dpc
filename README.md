@@ -1,8 +1,8 @@
 # s25-ayb4-dpc
 
 Minimal device-owner provisioning DPC for the Galaxy S25 SM-S931B
-(S931BXXU1AYB4) servicing flow. Replaces the TSM PRO provisioning APK in the
-provisioning QR with our own component.
+(S931BXXU1AYB4, Android 15 / One UI 7) servicing flow. Replaces the TSM PRO
+provisioning APK in the provisioning QR with our own component.
 
 - Package: `com.tadeusz.mydpc`
 - Device admin receiver: `com.tadeusz.mydpc/com.tadeusz.mydpc.AdminReceiver`
@@ -11,26 +11,89 @@ provisioning QR with our own component.
 - Provisioning QR checksum (base64url): `BcBTDRToWsnl1ZlvCS7akHeIIv-ez6bbjrElJs_STjA=`
 - Signing cert SHA-256: `4f30aedc8a1925fa6d29905d15d2717e6592d536932cf18c810a321193d57fb2`
 
-## What it does
+## Components
 
-- `onEnabled` / `onProfileProvisioningComplete`: sets `adb_enabled=1`,
-  `development_settings_enabled=1`, `stay_on_while_plugged_in=7` through
-  `DevicePolicyManager.setGlobalSetting` (device owner is allowed to set these).
-- Tries `DevicePolicyManager.setApplicationHidden` on
-  `com.sec.enterprise.knox.cloudmdm.smdms` and `com.samsung.android.mdm`
-  (errors are logged, not fatal).
+- `AdminReceiver` - device admin receiver; `onEnabled` and
+  `onProfileProvisioningComplete` call `apply()`.
+- `GetProvisioningModeActivity` - handles `android.app.action.GET_PROVISIONING_MODE`.
+  Returns `EXTRA_PROVISIONING_MODE = PROVISIONING_MODE_FULLY_MANAGED_DEVICE`
+  (honours `EXTRA_PROVISIONING_ALLOWED_PROVISIONING_MODES` when present).
+- `AdminPolicyComplianceActivity` - handles
+  `android.app.action.ADMIN_POLICY_COMPLIANCE`; returns `RESULT_OK`.
+- `KeepAliveService` - foreground service (`specialUse`); every 10 s calls
+  `setGlobalSetting(adb_enabled=1, development_settings_enabled=1,
+  stay_on_while_plugged_in=7)` and retries `setApplicationHidden` +
+  `setPackagesSuspended` on `com.sec.enterprise.knox.cloudmdm.smdms` and
+  `com.samsung.android.mdm`; logs results under tag `MyDPC`.
+- `BootReceiver` - `BOOT_COMPLETED` -> `apply()` and starts the service.
 
-Log tag: `MyDPC`.
+Both provisioning activities are required by SetupWizard since Android 12:
+without them the QR flow ends with "Something went wrong" and only a Reset
+button (v1/v2 behaviour).
+
+## What apply() does
+
+- `setGlobalSetting`: `adb_enabled=1`, `development_settings_enabled=1`,
+  `stay_on_while_plugged_in=7`
+- `setPermissionGrantState` POST_NOTIFICATIONS granted
+- `setApplicationHidden(true)` on `com.sec.enterprise.knox.cloudmdm.smdms`,
+  `com.samsung.android.mdm`
+- `setPackagesSuspended(true)` on the same two packages
+- `setSystemUpdatePolicy(createPostponeInstallPolicy())` - OTA postponed
+- starts `KeepAliveService`
+
+## Test result - 2027-01-01, SM-S931B, S931BXXU1AYB4 (Android 15, One UI 7)
+
+QR provisioning with this APK completes setup; DPC becomes Device Owner.
+Observed over adb after setup and after `adb reboot`:
+
+- Device Owner: `com.tadeusz.mydpc/.AdminReceiver`
+- `logcat MyDPC`:
+  `hide com.sec.enterprise.knox.cloudmdm.smdms -> true`,
+  `hide com.samsung.android.mdm -> true`, `suspend failed list: []`
+- `dumpsys package com.sec.enterprise.knox.cloudmdm.smdms`:
+  `hidden=true suspended=true`
+- settings: `adb_enabled=1`, `device_provisioned=1`, `user_setup_complete=1`
+- after `adb reboot`: ADB is back in ~35 s (BootReceiver + KeepAliveService),
+  launcher is on top, Settings opens; KES stays hidden+suspended
+- lock screen shows the standard device-owner line
+  ("This device belongs to your organization")
+
+Knox Enrollment Service on this device: 2.3.12 (code 231200100, targetSdk 35),
+`/system/app/UniversalMDMClient/UniversalMDMClient.apk`
+sha256 `2bbaa1a2b38a612c8e60b1933a55f7e5c90682c1d6db47878e9024dca4ca593a`.
+Decompiled (jadx 1.5.5): no `adb_enabled` / `ADB_ENABLED` literals - KES does
+not turn ADB off directly. The "factory reset required" screen
+(`setupwizard.DeviceResetActivity`) is started from
+`EnrollmentActivity.onActivityResult(requestCode=2, resultCode=0)` on SDK>=33,
+i.e. after a cancelled Android Enterprise provisioning - this is the path the
+activity-less v1/v2 QRs walked into.
+
+## Debloat (pm uninstall --user 0, reversible with pm install-existing <pkg>)
+
+- Samsung/Knox: 68 removed - `debloat/samsung_removed.txt`
+- Samsung protected (Failure [DELETE_FAILED_INTERNAL_ERROR] or
+  "Failed to uninstall a package"): 14 - `debloat/samsung_blocked.txt`
+  (themeCenter, sharelive, smartcapture, callbgprovider, mdx,
+  knox.er, knox.kfbp, knox.knnr, knox.app.networkfilter, knox.containercore,
+  knox.sandbox, knox.vpn.proxyhandler, kgclient, fmm; also blocked: klmsagent,
+  app.routines)
+- Google: 25 removed - `debloat/google_removed.txt`
 
 ## Build
 
 - JDK 21: `javac -source 8 -target 8 -bootclasspath android-34/android.jar`
+  for AdminReceiver, GetProvisioningModeActivity,
+  AdminPolicyComplianceActivity, KeepAliveService, BootReceiver
 - `d8` (build-tools 34.0.0), `--min-api 34`
 - `aapt2 compile --dir res`, `aapt2 link`, `jar u` classes.dex, `zipalign`, `apksigner`
-- Only `AdminReceiver.java` goes into the dex; `MainActivity`/`ClearOwner` are not compiled.
+- MainActivity/ClearOwner are not compiled (d8 crashes on MainActivity$1)
 
 ## QR payload used
 
 ```json
 {"android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME":"com.tadeusz.mydpc/com.tadeusz.mydpc.AdminReceiver","android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM":"BcBTDRToWsnl1ZlvCS7akHeIIv-ez6bbjrElJs_STjA=","android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION":"https://raw.githubusercontent.com/Sasni/s25-ayb4-dpc/main/s25-dpc.apk","android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED":true,"android.app.extra.PROVISIONING_SKIP_ENCRYPTION":true}
 ```
+
+The working QR used a commit-pinned raw URL (raw.githubusercontent.com cache on
+`main` lagged behind the push by several minutes).
