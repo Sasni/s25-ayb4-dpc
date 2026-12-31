@@ -69,7 +69,24 @@ not turn ADB off directly. The "factory reset required" screen
 i.e. after a cancelled Android Enterprise provisioning - this is the path the
 activity-less v1/v2 QRs walked into.
 
+## Warning - do not remove overlay packages
+
+Uninstalling `com.samsung.android.smartface.overlay` (an RRO overlay in
+/system_ext/overlay) removes its idmap from /data/resource-cache and zygote
+aborts on every fork:
+
+```
+JNI FatalError called: (zygote) Failed open(/data/resource-cache/system_ext@overlay@smartfaceservice_overlay.apk@idmap, 0): No such file or directory
+```
+
+No new app process can start (Settings, Gallery and other apps just don't open).
+Fix: `pm install-existing --user 0 com.samsung.android.smartface.overlay` then
+restart the device (idmap2d regenerates the idmap at boot). The whole debloat
+list below was restored this way after the incident (2027-01-01).
+
 ## Debloat (pm uninstall --user 0, reversible with pm install-existing <pkg>)
+
+Safe list = `debloat/samsung_removed.txt` minus `com.samsung.android.smartface.overlay`.
 
 - Samsung/Knox: 68 removed - `debloat/samsung_removed.txt`
 - Samsung protected (Failure [DELETE_FAILED_INTERNAL_ERROR] or
