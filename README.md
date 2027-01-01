@@ -1,8 +1,8 @@
 # s25-ayb4-dpc
 
 Minimal device-owner provisioning DPC for the Galaxy S25 SM-S931B
-(S931BXXU1AYB4, Android 15 / One UI 7) servicing flow. Replaces the TSM PRO
-provisioning APK in the provisioning QR with our own component.
+(S931BXXU1AYB4, Android 15 / One UI 7) servicing flow. Used as the DPC
+component in the provisioning QR.
 
 - Package: `com.tadeusz.mydpc`
 - Device admin receiver: `com.tadeusz.mydpc/com.tadeusz.mydpc.AdminReceiver`
