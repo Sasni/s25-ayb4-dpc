@@ -6,15 +6,17 @@ component in the provisioning QR.
 
 - Package: `com.tadeusz.mydpc`
 - Device admin receiver: `com.tadeusz.mydpc/com.tadeusz.mydpc.AdminReceiver`
-- APK: `s25-dpc.apk` (16863 bytes)
-- SHA-256: `05c0530d14e85ac9e5d5996f092eda90778822ff9ecfa6db8eb12526cfd24e30`
-- Provisioning QR checksum (base64url): `BcBTDRToWsnl1ZlvCS7akHeIIv-ez6bbjrElJs_STjA=`
+- APK: `s25-dpc.apk` (16861 bytes)
+- SHA-256: `c474fc4354ea3c68a458d7c1d8de55c595b5a004b0b8ffb12d67435250583985`
+- Provisioning QR checksum (base64url): `xHT8Q1TqPGikWNfB2N5VxZW1oASwuP-xLWdDUlBYOYU=`
 - Signing cert SHA-256: `4f30aedc8a1925fa6d29905d15d2717e6592d536932cf18c810a321193d57fb2`
 
 ## Components
 
 - `AdminReceiver` - device admin receiver; `onEnabled` and
-  `onProfileProvisioningComplete` call `apply()`.
+  `onProfileProvisioningComplete` call `apply()`. `apply()` also sets the
+  Smart Switch managed configuration `allow_run=true` and enables the backup
+  service (see below).
 - `GetProvisioningModeActivity` - handles `android.app.action.GET_PROVISIONING_MODE`.
   Returns `EXTRA_PROVISIONING_MODE = PROVISIONING_MODE_FULLY_MANAGED_DEVICE`
   (honours `EXTRA_PROVISIONING_ALLOWED_PROVISIONING_MODES` when present).
@@ -25,7 +27,8 @@ component in the provisioning QR.
   stay_on_while_plugged_in=7)` and retries `setApplicationHidden` +
   `setPackagesSuspended` on `com.sec.enterprise.knox.cloudmdm.smdms` and
   `com.samsung.android.mdm`; logs results under tag `MyDPC`.
-- `BootReceiver` - `BOOT_COMPLETED` -> `apply()` and starts the service.
+- `BootReceiver` - `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` -> `apply()` and
+  starts the service.
 
 Both provisioning activities are required by SetupWizard since Android 12:
 without them the QR flow ends with "Something went wrong" and only a Reset
@@ -40,6 +43,8 @@ button (v1/v2 behaviour).
   `com.samsung.android.mdm`
 - `setPackagesSuspended(true)` on the same two packages
 - `setSystemUpdatePolicy(createPostponeInstallPolicy())` - OTA postponed
+- `setApplicationRestrictions(com.sec.android.easyMover, allow_run=true)`
+- `setBackupServiceEnabled(true)`
 - starts `KeepAliveService`
 
 ## Test result - 2027-01-01, SM-S931B, S931BXXU1AYB4 (Android 15, One UI 7)
@@ -68,6 +73,27 @@ not turn ADB off directly. The "factory reset required" screen
 `EnrollmentActivity.onActivityResult(requestCode=2, resultCode=0)` on SDK>=33,
 i.e. after a cancelled Android Enterprise provisioning - this is the path the
 activity-less v1/v2 QRs walked into.
+
+## Smart Switch on fully managed device (v5, 2027-01-02)
+
+On a fully managed (Device Owner) Samsung device Smart Switch is blocked by
+default since app version 3.7.05.8 and shows "Security policy restricts use of
+Smart Switch". Samsung's documented workaround is the app's managed
+configuration `Allow SmartSwitch Run` (`allow_run=true` on package
+`com.sec.android.easyMover`); on Android 9+ it is applied from user 0 (DO).
+
+v5 adds to `apply()`:
+
+- `setApplicationRestrictions(cn, "com.sec.android.easyMover", Bundle{allow_run=true})`
+- `setBackupServiceEnabled(cn, true)`
+
+Verified on SM-S931B 2027-01-02 via `adb install -r s25-dpc.apk` (versionCode 5):
+
+- `MY_PACKAGE_REPLACED` delivered to `BootReceiver` -> `apply()` ran,
+  logcat `MyDPC`: `allow smart switch set`, `backup service enabled`
+- Smart Switch 3.7.74.10 (`com.sec.android.easyMover/.ui.launch.LauncherActivity`)
+  launches to the normal "Przesyłanie Twoich danych" screen (wyślij/odbierz),
+  no security-policy dialog.
 
 ## Warning - do not remove overlay packages
 

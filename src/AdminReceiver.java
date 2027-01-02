@@ -6,6 +6,7 @@ import android.app.admin.SystemUpdatePolicy;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.util.Log;
 
 public class AdminReceiver extends DeviceAdminReceiver {
@@ -55,6 +56,7 @@ public class AdminReceiver extends DeviceAdminReceiver {
             }
             for (String pkg : HIDE_PKGS) hide(dpm, cn, pkg);
             suspend(dpm, cn, HIDE_PKGS);
+            allowSmartSwitch(dpm, cn);
             postponeOta(dpm, cn);
             try {
                 context.startForegroundService(new Intent(context, KeepAliveService.class));
@@ -91,6 +93,23 @@ public class AdminReceiver extends DeviceAdminReceiver {
             Log.d(TAG, "suspend failed list: " + java.util.Arrays.toString(failed));
         } catch (Exception e) {
             Log.e(TAG, "suspend failed: " + e);
+        }
+    }
+
+    static void allowSmartSwitch(DevicePolicyManager dpm, ComponentName cn) {
+        try {
+            Bundle b = new Bundle();
+            b.putBoolean("allow_run", true);
+            dpm.setApplicationRestrictions(cn, "com.sec.android.easyMover", b);
+            Log.d(TAG, "allow smart switch set");
+        } catch (Exception e) {
+            Log.e(TAG, "allow smart switch failed: " + e);
+        }
+        try {
+            dpm.setBackupServiceEnabled(cn, true);
+            Log.d(TAG, "backup service enabled");
+        } catch (Exception e) {
+            Log.e(TAG, "backup service failed: " + e);
         }
     }
 
